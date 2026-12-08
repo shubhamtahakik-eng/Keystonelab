@@ -1,0 +1,518 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090907">
+
+  <title>KEYSTONE LAB-86 | Recovery System</title>
+
+  <style>
+    :root {
+      --bg: #090907;
+      --panel: #100e09;
+      --amber: #ffb52e;
+      --amber-soft: #c18a35;
+      --red: #e05235;
+      --green: #b8e34b;
+      --text: #f3b94e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Courier New", monospace;
+      line-height: 1.6;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      background: repeating-linear-gradient(
+        transparent 0px,
+        rgba(255, 181, 46, 0.025) 1px,
+        transparent 3px
+      );
+    }
+
+    .container {
+      width: min(940px, 92%);
+      margin: auto;
+      padding: 24px 0 40px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--amber-soft);
+      padding-bottom: 12px;
+      font-size: 13px;
+      letter-spacing: 2px;
+    }
+
+    header {
+      text-align: center;
+      padding: 26px 0 30px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 6vw, 62px);
+      letter-spacing: 5px;
+      margin: 0;
+      text-shadow: 0 0 15px rgba(255,181,46,.3);
+    }
+
+    .subtitle {
+      letter-spacing: 2px;
+      font-size: clamp(12px, 2vw, 19px);
+      margin: 5px 0 14px;
+    }
+
+    .online {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    .light {
+      height: 12px;
+      width: 12px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 12px var(--green);
+    }
+
+    .error {
+      border: 1px solid var(--red);
+      color: #ff7655;
+      padding: 12px;
+      text-align: center;
+      margin-bottom: 20px;
+      letter-spacing: 1px;
+      font-weight: bold;
+    }
+
+    .panel {
+      border: 1px solid var(--amber-soft);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      background: var(--panel);
+    }
+
+    .panel-title {
+      border-bottom: 1px solid var(--amber-soft);
+      padding-bottom: 12px;
+      margin: 0 0 14px;
+      letter-spacing: 2px;
+    }
+
+    .dots {
+      color: var(--green);
+      letter-spacing: 5px;
+      margin-right: 10px;
+    }
+
+    .diagnostics {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 5px 18px;
+      font-size: 14px;
+    }
+
+    .status-ok {
+      color: var(--amber);
+    }
+
+    .status-error {
+      color: var(--red);
+    }
+
+    .message {
+      font-size: clamp(14px, 2vw, 19px);
+      text-align: center;
+      padding: 8px;
+    }
+
+    .quote {
+      font-size: 32px;
+      vertical-align: middle;
+    }
+
+    .access-title {
+      margin: 18px 0 10px;
+      letter-spacing: 2px;
+    }
+
+    .actions {
+      display: grid;
+      gap: 10px;
+    }
+
+    button {
+      width: 100%;
+      padding: 15px 20px;
+      background: transparent;
+      border: 1px solid var(--amber-soft);
+      border-radius: 7px;
+      color: var(--amber);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      font-size: 15px;
+      transition: background .2s, color .2s;
+    }
+
+    button.primary,
+    button:hover,
+    button:focus-visible {
+      background: var(--amber);
+      color: #171008;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #fff0ad;
+      outline-offset: 4px;
+    }
+
+    .interactive-panel {
+      display: none;
+      margin-top: 18px;
+    }
+
+    .interactive-panel.active {
+      display: block;
+    }
+
+    .file {
+      padding: 8px 0;
+      border-bottom: 1px dashed #554020;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+
+    .file span {
+      color: var(--green);
+      float: right;
+    }
+
+    .terminal-output {
+      min-height: 55px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 13px;
+    }
+
+    .terminal-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    input {
+      background: transparent;
+      border: 0;
+      border-bottom: 1px solid var(--amber-soft);
+      color: var(--amber);
+      font: inherit;
+      width: 100%;
+      padding: 8px;
+      outline: none;
+    }
+
+    .home-link {
+      display: inline-block;
+      margin: 18px 0;
+      color: var(--amber);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--amber);
+      padding-bottom: 4px;
+    }
+
+    footer {
+      margin-top: 22px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--amber-soft);
+    }
+
+    @media (max-width: 500px) {
+      .container {
+        width: 91%;
+        padding-top: 16px;
+      }
+
+      .topbar {
+        font-size: 10px;
+        letter-spacing: 1px;
+      }
+
+      h1 {
+        letter-spacing: 2px;
+      }
+
+      header {
+        padding: 22px 0;
+      }
+
+      .panel {
+        padding: 14px;
+      }
+
+      .diagnostics {
+        font-size: 11px;
+        gap: 5px 8px;
+      }
+
+      button {
+        font-size: 12px;
+        padding: 14px 12px;
+      }
+
+      .file {
+        font-size: 11px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+
+    <div class="topbar">
+      <span>KEYSTONE RESEARCH SYSTEM</span>
+      <span>1986</span>
+    </div>
+
+    <header>
+      <h1>KEYSTONE LAB-86</h1>
+      <div class="subtitle">
+        RESEARCH TERMINAL // ACCESS RESTRICTED
+      </div>
+      <div class="online">
+        <span class="light"></span>
+        SYSTEM ONLINE
+      </div>
+    </header>
+
+    <div class="error" role="alert">
+      ERROR 404 // REQUESTED FILE NOT FOUND
+      <br>
+      <small id="requestedPath"></small>
+    </div>
+
+    <section class="panel">
+      <h2 class="panel-title">
+        <span class="dots">● ● ●</span>
+        SYSTEM DIAGNOSTICS
+      </h2>
+
+      <div class="diagnostics">
+        <span>CORE SYSTEM ...........</span>
+        <span class="status-ok">ONLINE</span>
+
+        <span>ARCHIVE DATABASE .....</span>
+        <span class="status-ok">ONLINE</span>
+
+        <span>EXPERIMENT 086 .......</span>
+        <span class="status-error">NOT FOUND</span>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">LAST SYSTEM MESSAGE</h2>
+      <div class="message">
+        <span class="quote">“</span>
+        If you are reading this,<br>
+        the experiment is still waiting.
+        <span class="quote">”</span>
+      </div>
+    </section>
+
+    <h3 class="access-title">CHOOSE YOUR ACCESS POINT</h3>
+
+    <div class="actions">
+      <button class="primary" onclick="showTerminal()">
+        01 -- ACCESS TERMINAL
+      </button>
+
+      <button onclick="showArchives()">
+        02 -- VIEW ARCHIVES
+      </button>
+
+      <button onclick="investigate()">
+        03 -- INVESTIGATE FILE 086
+      </button>
+    </div>
+
+    <section id="terminal" class="panel interactive-panel">
+      <h2 class="panel-title">SYSTEM TERMINAL</h2>
+
+      <div id="terminalOutput" class="terminal-output" aria-live="polite">
+        KEYSTONE TERMINAL READY.
+        TYPE HELP TO SEE AVAILABLE COMMANDS.
+      </div>
+
+      <form class="terminal-input" id="terminalForm">
+        <label for="command">C:\LAB86&gt;</label>
+        <input id="command" autocomplete="off"
+          placeholder="Type a command..." aria-label="Terminal command">
+      </form>
+    </section>
+
+    <section id="archives" class="panel interactive-panel">
+      <h2 class="panel-title">RECOVERED ARCHIVES</h2>
+
+      <h3>PHYSICS DIRECTORY</h3>
+      <div id="physicsFiles"></div>
+
+      <h3>ENGINEERING DRAWING DIRECTORY</h3>
+      <div id="drawingFiles"></div>
+    </section>
+
+    <section id="investigation" class="panel interactive-panel"
+      aria-live="polite">
+      <h2 class="panel-title">FILE 086 // INVESTIGATION</h2>
+      <p>
+        ARCHIVE NOTE RECOVERED:
+      </p>
+      <p>
+        "The missing experiment was last accessed
+        from the Keystone laboratory directory.
+        Its original location could not be recovered."
+      </p>
+      <p class="status-error">
+        FILE STATUS: MISSING
+      </p>
+    </section>
+
+   <a class="home-link" href="/index.html"><a class="home-link" href="/index.html">
+  &lt; RETURN TO KEYSTONE VIRTUAL LAB
+</a>
+  
+</a>
+    <footer>
+      C:\LAB86\USER&gt; AWAITING INPUT_
+      <br>
+      KEYSTONE LABORATORY // EST. 1986 // RESTRICTED
+    </footer>
+
+  </main>
+
+  <script>
+    const physics = [
+      "Brewster's Angle Determination",
+      "Michelson Interferometer - Refractive Index of a Glass Plate",
+      "Newton's Rings - Refractive Index of a Liquid",
+      "Michelson Interferometer - Wavelength of a Laser Beam",
+      "Laser Beam Divergence and Spot Size",
+      "Newton's Rings - Wavelength of Light",
+      "Numerical Aperture of an Optical Fibre"
+    ];
+
+    const drawing = [
+      "Cube", "Square prism", "Triangular prism",
+      "Pentagonal prism", "Hexagonal prism", "Cylinder",
+      "Triangular pyramid", "Square pyramid",
+      "Pentagonal pyramid", "Hexagonal pyramid",
+      "Cone", "Sphere"
+    ];
+
+    const panels = [
+      "terminal", "archives", "investigation"
+    ];
+
+    document.getElementById("requestedPath").textContent =
+      "REQUESTED PATH: " + window.location.pathname;
+
+    function openPanel(id) {
+      panels.forEach(panel => {
+        document.getElementById(panel).classList.remove("active");
+      });
+
+      document.getElementById(id).classList.add("active");
+
+      document.getElementById(id).scrollIntoView({
+        behavior: window.matchMedia(
+          "(prefers-reduced-motion: reduce)"
+        ).matches ? "auto" : "smooth",
+        block: "nearest"
+      });
+    }
+
+    function showTerminal() {
+      openPanel("terminal");
+      document.getElementById("command").focus();
+    }
+
+    function showArchives() {
+      const physicsHTML = physics.map((name, i) =>
+        `<div class="file">${String(i+1).padStart(2,"0")} -- ${name} <span>FOUND</span></div>`
+      ).join("");
+
+      const drawingHTML = drawing.map((name, i) =>
+        `<div class="file">${String(i+1).padStart(2,"0")} -- ${name} <span>FOUND</span></div>`
+      ).join("");
+
+      document.getElementById("physicsFiles").innerHTML = physicsHTML;
+      document.getElementById("drawingFiles").innerHTML = drawingHTML;
+
+      openPanel("archives");
+    }
+
+    function investigate() {
+      openPanel("investigation");
+    }
+
+    document.getElementById("terminalForm").addEventListener(
+      "submit", function(event) {
+        event.preventDefault();
+
+        const input = document.getElementById("command");
+        const output = document.getElementById("terminalOutput");
+        const command = input.value.trim().toLowerCase();
+
+        const responses = {
+          help: "AVAILABLE COMMANDS: HELP, DIR, STATUS, CLEAR, HOME",
+          dir: "PHYSICS: 7 FILES FOUND\nDRAWING: 12 FILES FOUND\nEXPERIMENT 086: MISSING",
+          status: "CORE SYSTEM: ONLINE\nARCHIVE: ONLINE\nFILE 086: NOT FOUND",
+          clear: "",
+          home: "RETURN TO THE VIRTUAL LAB USING THE LINK BELOW."
+        };
+
+        output.textContent =
+          "C:\\LAB86> " + command + "\n" +
+          (responses[command] ?? "UNKNOWN COMMAND. TYPE HELP.");
+
+        if (command === "home") {
+          document.querySelector(".home-link").focus();
+        }
+
+        input.value = "";
+      }
+    );
+  </script>
+</body>
+</html>
